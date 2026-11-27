@@ -87,7 +87,7 @@ public class DynamoShipmentRepository implements ShipmentRepository {
     @Override
     public List<ShipmentItem> listByCarrier(String carrierId) {
         QueryRequest request = QueryRequest.builder().tableName(table).indexName(CARRIER_DISPATCH_INDEX).keyConditionExpression("carrierId = :c")
-                .expressionAttributeValues(Map.of(":c", AttributeValue.fromS(carrierId))).scanIndexForward(true).build();   //no scan
+                .expressionAttributeValues(Map.of(":c", AttributeValue.fromS(carrierId))).scanIndexForward(true).build();
         return dynamo.queryPaginator(request).items().stream().map(this::fromItemMap).toList();
     }
 
