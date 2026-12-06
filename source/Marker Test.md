@@ -1,9 +1,7 @@
 # Auto Marker Test
 Change your terminal to be `Git Bash` in terminal settings.<br>
-Use `jq` download command: `choco install jq`
 ```shell
-jq --version
-cd \template
+cd source
 ```
 ## 1. Build the application and the image
 ```shell
@@ -89,7 +87,11 @@ echo "CARRIER=[$CARRIER}"
 curl -i "$BASE/carriers/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/shipments"
 ```
 
-Set `REF` using `REF=...(shipmentRef)`
+Set `REF` using `REF=...(shipmentRef)...`
+
+```shell
+REF=949057d3-ec8c-44f8-af80-ce3fe8542441
+```
 
 Result
 ```
@@ -228,7 +230,17 @@ Content-Type: application/json
 Transfer-Encoding: chunked
 Date: Fri, 27 Nov 2026 12:46:33 GMT
 
-[{"shipmentRef":"8318ac9f-a37c-4eaf-9f67-24404ef9a8d8","manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","dispatchDate":"2026-11-20","registeredAt":"2026-11-27T12:35:07.568668197Z","state":"REGISTERED","parcelCount":2,"totalCharge":16.99,"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/8318ac9f-a37c-4eaf-9f67-24404ef9a8d8.json"}]
+[{
+"shipmentRef":"8318ac9f-a37c-4eaf-9f67-24404ef9a8d8",
+"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8",
+"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b",
+"dispatchDate":"2026-11-20",
+"registeredAt":"2026-11-27T12:35:07.568668197Z",
+"state":"REGISTERED",
+"parcelCount":2,
+"totalCharge":16.99,
+"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/8318ac9f-a37c-4eaf-9f67-24404ef9a8d8.json"
+}]
 
 
 ```
@@ -253,24 +265,39 @@ curl -i -X POST "$BASE/dispatch/manifests" \
 ```
 Result
 ```
-HTTP/1.1 201
+HTTP/1.1 201 
 Content-Type: application/json
 Transfer-Encoding: chunked
-Date: Fri, 27 Nov 2026 13:21:10 GMT
+Date: Sat, 28 Nov 2026 12:46:23 GMT
 
-{"shipmentRef":"82b18009-cc96-45df-a662-e3c159b1fbff",
+{"shipmentRef":"086949ed-5d6b-4654-afbe-fb2e8e549981",
 "manifestNo":"6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a",
 "carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b",
 "dispatchDate":"2026-11-20",
-"registeredAt":"2026-11-27T13:21:10.460810183Z",
+"registeredAt":"2026-11-28T12:46:23.051340088Z",
 "state":"REGISTERED",
 "parcelCount":2,
-"totalCharge":8.250,
-"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/82b18009-cc96-45df-a662-e3c159b1fbff.json",
+"totalCharge":8.25,
+"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/086949ed-5d6b-4654-afbe-fb2e8e549981.json",
 "parcels":[
-{"parcelNo":1,"tariffCode":"TRF-1","serviceName":"Standard","weightKg":2.5,"baseFee":4.5,"pricePerKg":1.2,"fuelSurchargeRate":0.1,"charge":8.250,"rating":"RATED"},
-{"parcelNo":2,"tariffCode":"TRF-350","serviceName":null,"weightKg":1.0,"baseFee":null,"pricePerKg":null,"fuelSurchargeRate":null,"charge":null,"rating":"UNRATED"}
-]}
+{"parcelNo":1,
+"tariffCode":"TRF-1",
+"serviceName":"Standard",
+"weightKg":2.5,
+"baseFee":4.5,
+"pricePerKg":1.2,
+"fuelSurchargeRate":0.1,
+"charge":8.25,
+"rating":"RATED"},
+{"parcelNo":2,
+"tariffCode":"TRF-350",
+"serviceName":null,
+"weightKg":1.0,
+"baseFee":null,
+"pricePerKg":null,
+"fuelSurchargeRate":null,
+"charge":null,
+"rating":"UNRATED"}]}
 ```
 - [x] P8
 ```shell
