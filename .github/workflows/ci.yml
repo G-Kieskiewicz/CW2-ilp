@@ -1,3 +1,4 @@
+
 name: Java Maven CI
 
 on:
@@ -15,6 +16,10 @@ jobs:
     name: Build, test and mutation analysis
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: ./source
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,13 +30,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-dependency-path: source/pom.xml
 
-      - name: Check Java and Maven versions
+      - name: Verify Docker
         run: |
-          java -version
-          mvn -version
+          docker --version
+          docker info
 
-      - name: Build and run unit/integration tests
+      - name: Build and run tests
         run: mvn --batch-mode --no-transfer-progress clean verify
 
       - name: Run PIT mutation testing
@@ -40,14 +46,14 @@ jobs:
           test-compile
           org.pitest:pitest-maven:mutationCoverage
 
-      - name: Upload test and mutation reports
+      - name: Upload test and PIT reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-and-pit-reports
           path: |
-            target/surefire-reports/
-            target/failsafe-reports/
-            target/pit-reports/
+            source/target/surefire-reports/
+            source/target/failsafe-reports/
+            source/target/pit-reports/
           if-no-files-found: warn
           retention-days: 14
