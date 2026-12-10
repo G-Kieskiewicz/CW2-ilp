@@ -36,6 +36,7 @@ jobs:
         run: |
           docker --version
           docker info
+          docker compose up --build
 
       - name: Build and run tests
         run: mvn --batch-mode --no-transfer-progress clean verify
