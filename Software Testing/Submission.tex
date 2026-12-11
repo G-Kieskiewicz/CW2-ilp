@@ -1,139 +1,87 @@
 \documentclass[11pt]{article}
 
 % Language setting
-% Replace `english' with e.g. `spanish' to change the document language
 \usepackage[english]{babel}
 
-% Set page size and margins
-% Replace `letterpaper' with `a4paper' for UK/EU standard size
+% A4, 11pt text, as the grading scheme requires
 \usepackage[a4paper,top=1.5cm,bottom=1.5cm,left=1.5cm,right=1.5cm,marginparwidth=1.75cm]{geometry}
 
 % Useful packages
 \usepackage{amsmath}
 \usepackage{graphicx}
-\usepackage[colorlinks=true, allcolors=blue]{hyperref}
-\usepackage{xcolor}
 \usepackage{titlesec}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
 
-\newcommand{\lo}[2]{\subsection*{\texorpdfstring{#1\hfill[Weight: #2\%]}{#1 [Weight: #2\%]}}}
+% Compact layout (font size stays 11pt)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{5pt}{1pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\newcommand{\lo}[2]{\subsection{\texorpdfstring{#1\hfill[Weight: #2\%]}{#1 [Weight: #2\%]}}}
+\emergencystretch=2em
 
-\title{\vspace{-2.0cm}Software Testing 2026/27 Portfolio}
-\date{\vspace{-10ex}}
+\title{\vspace{-1.5cm}Software Testing 2026/27 Portfolio}
+\date{\vspace{-5ex}}
+
 \begin{document}
+%\vspace{-2.5em}
 \maketitle
+%\vspace{-3.4em}
 
 \section*{Outline of the Software Being Tested}
 The ILP CampusShop DataHub-Dispatch-Manifest-Hub is a LocalStack Spring Boot REST service designed for carriers to post manifests. 
 The service validates each manifest, stores the request body byte-for-byte in S3, calculates parcel prices using an external tariff service, and indexes shipments in DynamoDB. 
-Additionally, the service manages errors and offers functionality to display and manipulate shipments and manifests.
+The service also handles errors and provides functionality to display and manipulate shipments and manifests.
+\textbf{Testing} comprises 60 unit and integration tests, supplemented by 18 pre-made system tests. Maven test execution achieves 98\% line coverage and 95\% branch coverage.\\
 \textbf{Stack:} Java 21, Spring Boot 3.4, Docker, DynamoDB, S3, Maven, JUnit 5, Mockito, PITest\\
-\textbf{Repository:} https://github.com/G-Kieskiewicz/CW2-ilp\\
-\textbf{Testing:} 60 unit and integration tests with 18 pre-made system tests. The Maven tests run with 98\% line coverage and 95\% branch coverage. 
+\textbf{Repository:} https://github.com/G-Kieskiewicz/CW2-ilp. \\
 
 \section*{Learning Outcomes}
 
-\lo{1. Analyse Requirements to Determine Testing Strategies}{20}
-\subsubsection*{1.1 Range of requirements}
-Functional requirements include handling HTTP requests, validating manifests, registering shipments, storing manifest request bodies in S3, indexing shipment information in DynamoDB, and calculating parcel prices through the external tariff service. 
-The service must also support retrieval and manipulation of stored shipments and manifests.
+\lo{1. Analyse requirements to determine testing strategies}{15}
+\textbf{1.1 Range of requirements.} According to \texttt{cw2\_spec\_v3.pdf}, the functional requirements include registering a valid manifest (201 with a priced record), rejecting invalid manifests (400), rejecting duplicate manifests (409), reading a shipment, its archived manifest, and a carrier's shipments (ordered oldest first), and deleting a shipment (204). Quality requirements specify that each charge must equals $(\text{baseFee} + \text{pricePerKg} \times \text{weight}) \times (1 + \text{fuelSurcharge})$, rounded up to two decimal places, and the archived bytes equal the submitted bytes. Robustness requirements state that any tariff failure (404, 5xx, timeout, or malformed body) should leave the parcel unrated rather than failing the request, and that the S3 object must be removed if the DynamoDB write fails. The specification gives no latency or availability figure, so I set my own targets (4.2).
 
-Quality requirements include completing a single-item request in under 75 ms for 95\% of requests and maintaining 100\% service uptime. 
-Robustness requirements include correct handling of invalid or incomplete requests, duplicate manifests, incorrect shipment references, and failures involving external dependencies.
+\textbf{1.2 Levels of requirements.} \emph{System:} the 18 marker requests (P1--P9, N1--N9), are manulay run using Docker image with LocalStack and the reference tariff service in marking mode (\texttt{Marker\_Test.md}). \emph{Integration:} \texttt{ShipmentApiIntegrationTest} drives the REST layer in-process with Mockito, in-memory storage and simulated tariffs; \texttt{RestTariffClientTest} checks the HTTP client against a mocked server; \texttt{S3ManifestArchiveTest} and \texttt{DynamoShipmentRepositoryTest} check the adapters against LocalStack. \emph{Unit:} \texttt{ChargeCalculatorTest}, \texttt{ManifestMapperTest}, \texttt{ProblemReportAdviceTest} and, with Mockito, \texttt{ShipmentRegistrationServiceTest} and \texttt{ShipmentQueryTest}.
 
-\subsubsection*{1.2 Level of requirements}
-\textbf{System Level:} The complete REST service workflow running in Docker with LocalStack, covering manifest validation, shipment registration, storage, retrieval, and deletion. Tests also verify that the service returns the appropriate HTTP responses.
-\textbf{Integration Level:} Interactions between controllers, services, mappers, and repositories, including communication with the S3 and DynamoDB implementations and the tariff service.
-\textbf{Unit Level:} Individual methods and components, including manifest validation, shipment processing, mapping, and tariff-related logic. These tests isolate components from their dependencies where appropriate.
+\textbf{1.3 Test approaches.} For each requirement I chose the cheapest test that could detect failure. Mockito isolates dependencies, verifies interactions and injects failures (a failed DynamoDB write or S3 clean-up). Techniques: boundary value analysis (weight 0 and negative; rounding boundary 1.524/1.525), equivalence partitioning (rated/unrated parcels, each invalid field), error guessing (truncated JSON, wrong field types, wrong content type) and lifecycle testing (register, read, list, delete, then 404).
 
-\subsubsection*{1.3 Test approaches}
-JUnit tests check individual components and application behaviour. 
-Mockito is used to isolate dependencies and verify interactions between components, allowing specific responses and failure conditions to be tested without using external services.
-Integration tests exercise interactions between application components and the configured storage environment. 
-The pre-made system tests provide additional verification of the externally observable REST service behaviour.
-Boundary and invalid-input cases are particularly important for manifest validation and shipment registration.
+\textbf{1.4 Appropriateness.} The division of tests is sufficient for the specified requirements, logic-heavy parts (pricing, mapping, error handling) are tested quickly and deterministically. However, gaps remain, such as pricing uses a limited set of examples rather than property-based checks; there is no concurrency test although the duplicate check is a read followed by a write; and the automated tests never use the real tariff service, so its marking-mode gaps (such as TRF-350) are exercised only by my manual marker run.
 
-\subsubsection*{1.4 Appropriateness Assessment}
-The testing approach is appropriate, with 98\% line coverage and 95\% branch coverage, providing strong coverage of the application's services, API and repository layers. 
-Unit and integration tests provide confidence in the correctness of individual components and their interactions. 
-However, optimistic inaccuracy is possible because mocking S3 and DynamoDB may not expose issues that would occur when interacting with the actual services. 
-Furthermore, the approach lacks dedicated stress and performance testing to establish whether the system meets its 75 ms response-time requirement under load.
+\lo{2. Test plans with instrumented code}{15}
+\textbf{2.1 Construction of the test plan.} The plan follows the architecture and the specification's list of required tests. Each service, mapper, client and repository class has a test class, except \texttt{ManifestReader} and \texttt{ManifestKeys}, which are covered only indirectly. Failure paths are tested and each endpoint has an end-to-end scenario. Test names describe behaviour, so each traces to a requirement. The template supplied skeleton tests and I wrote the tests after the code, in order of risk; PIT results later added cases (3.4).
 
-\lo{2. Test Plans and Instrumentation}{20}
-\subsubsection*{2.1 Construction of the test plan}
-The test plan was developed based on the application's main components and requirements, utilising a combination of unit and integration tests.
-JUnit tests evaluated individual components, while Mockito isolated dependencies and tested interactions. 
-Integration tests were included to verify that the different application layers function together, with 18 pre-made system tests providing additional validation of the REST API.
+\textbf{2.2 Quality of the test plan.} Each functional and robustness requirement has at least one test. Repeatability comes from a fixed clock, random identifiers, and a disposable LocalStack table and bucket per run. However, the plan lacks concurrency tests and a direct unit test for \texttt{ManifestReader} (exercised only through the API), and the plan was never written down as a separate document.
 
-\subsubsection*{2.2 Evaluation of the quality of the test plan}
-The plan provides good coverage of the application's main functionality, including validation, shipment registration, storage and retrieval. 
-Using different testing levels helps identify both individual component faults and cross-component issues. 
-However, the plan has limited coverage of non-functional requirements, particularly performance and stress testing. 
-Furthermore, reliance on mocked dependencies may leave some integration issues undetected.
+\textbf{2.3 Instrumentation of the code.} The service logs each decision point: shipment registered, parcel left unrated, orphaned manifest removed after a failed write, and deletion where S3 clean-up failed. \texttt{TariffClient} has a simulation implementation, an in-memory profile replaces the repositories, and time comes from an injected \texttt{Clock}. Mockito captors and \texttt{InOrder} verification observe, for example, the random S3 key and the order of the archive and index writes. JaCoCo measures coverage, PIT mutation testing and a Python script measures request latency.
 
-\subsubsection*{2.3 Instrumentation of the code}
-JUnit assertions check expected results and ensure the application behaves correctly for valid and invalid inputs.
-Mockito instruments dependency interactions through stubbing and verification. 
-Code coverage measurement also identifies which lines and branches the tests exercise. 
-PIT mutation testing adds instrumentation to evaluate whether tests detect changes to the application's behaviour.
+\textbf{2.4 Evaluation of the instrumentation.} The logs can reconstruct both clean-up paths, but no test asserts them, so removing a log line would go unnoticed. There is no request correlation id, and health shows only \texttt{UP}, so a failing dependency cannot be identified from outside. Maven has no performance tooling, so latency was measured with the Python script, and high-concurrency tests are missing.
 
-\subsubsection*{2.4 Evaluation of the instrumentation}
-The instrumentation delivers valuable feedback on test execution and effectiveness. 
-Line and branch coverage help identify areas that may be insufficiently tested, while mutation testing provides further evidence of whether the tests detect faults. 
-However, coverage alone does not guarantee correctness, and mutation testing cannot identify every possible fault. 
-Additional performance monitoring and testing against real external services would provide stronger evidence of the system's behaviour in a production-like environment.
+\lo{3. Testing techniques, coverage and yield}{25}
+\textbf{3.1 Range of techniques.} The suite has 19 unit and mapper tests, 14 Mockito service tests, 6 HTTP-client tests, 17 LocalStack integration tests and 4 MockMvc integration tests (60 in total). In addition there are the 18 marker requests run by hand, PIT mutation testing, and Python load scripts: 10,000 POST requests and 5,000 requests to each of the three GET endpoints.
 
-\lo{3. Testing techniques and Coverage}{20}
-\subsubsection*{3.1 Range of techniques}
-The project employs JUnit unit and integration tests, with Mockito used to isolate dependencies and verify interactions. 
-Additionally, 18 pre-made system tests validate the REST API and overall service behavior. 
-PIT mutation testing further evaluates the test suite's effectiveness by introducing code changes and checking whether the tests detect them.
+\textbf{3.2 Evaluation criteria.} Line and branch coverage show which code the tests execute but not what they verify, so they are minimum standards. Mutation score is the primary metric because it shows whether assertions detect changed behaviour; test strength (killed divided by covered mutants) separates untested from weakly tested code. Latency is judged by the median and 95th percentile after discarding the first 10 requests (cold start) and removing outliers with the 1.5$\times$IQR (Inter-Quartile Range) rule.
 
-\subsubsection*{3.2 Evaluation criteria for the adequacy of the testing}
-Line and branch coverage measure how much of the application code the tests exercise. 
-Mutation score is used as an additional measure of test effectiveness, as it indicates the proportion of generated mutations the test suite detects. 
-A mutation score target of 70\% was established to provide a measurable goal beyond simply achieving high code coverage.
+\textbf{3.3 Results.} All 18 auto-marker test passed, producing the expected results. All 60 Maven tests pass and Maven reports 98\% line and 95\% branch coverage. The 18 marker requests behaved as the specification expects. The PIT generated 82 mutations: 72 were killed (88\%), 4 survived and 6 had no coverage; test strength was 95\%, and 219 of 244 lines in the mutated classes were covered (90\%). Latency: POST had a median of 58.8\,ms and a 95th percentile of 63.1\,ms over 10,000 requests (first request about 600\,ms). GET shipment had a median of 3.5\,ms (maximum about 37\,ms), GET manifest 4.7\,ms (maximum about 10.5\,ms) and GET carrier list 50.7\,ms (spikes of 350--390\,ms). No request returned an unexpected status.
 
-\subsubsection*{3.3 Results of testing}
-The Maven test reports indicate 98\% line coverage and 95\% branch coverage. 
-PIT generated 82 mutations, of which 72 were killed, 4 survived, and 6 had no coverage, resulting in a mutation score of 88\%. 
-PIT also reported a test strength of 95\%. 
-Within the mutated classes, 219 of 244 lines were covered. 
-These results demonstrate that the tests exercise a large proportion of the code and detect most behavioral changes introduced by mutation testing.
+\textbf{3.4 Evaluation of the results.} The 88\% score beats the 70\% target, and the 95\% Wilson confidence interval for 72 of 82 is roughly 79--93\%, so the target is beaten even at the lower end. The 98\% and 90\% line figures differ because PIT only looks at the mutated classes. The survivors point to specific weaknesses: the surviving increment mutant is \texttt{parcelNo++} in \texttt{ShipmentRegistrationService}, because no registration test checks \texttt{parcelNo}; the manifest reader has a survivor; \texttt{ManifestKeys} has limited line coverage; and no test uses TRF-500, the top of the simulated tariff catalogue. Five of PIT's nine mutators produced four or fewer mutants, so their percentages say little.
 
-\subsubsection*{3.4 Evaluation of the results}
-The mutation score of 88\% exceeds the 70\% target by 18 percentage points, indicating that the test suite effectively detects many faults represented by PIT's mutations. 
-However, 4 surviving mutations and 6 mutations without coverage highlight areas for improvement. 
-Specifically, manifest keys have limited line coverage, and the manifest reader and shipment registration components still have surviving mutations. 
-Overall, combining coverage and mutation testing provides stronger evidence of test adequacy than either metric alone, although neither guarantees that all faults or requirements have been tested.
+\lo{4. Limitations of the testing process, with statistics}{25}
+\textbf{4.1 Gaps and omissions.} Stress and availability are untested, so there is no evidence for sustained load or uptime. There is no test for concurrent registration of the same manifest, and the duplicate check reads an eventually consistent index before writing. PIT's default mutators only change primitive arithmetic, so the BigDecimal charge calculation produces no mutants; the four math mutants all come from integer operations in \texttt{SimulationTariffClient}, so the 88\% says nothing about pricing, which relies on exact-value and rounding-boundary assertions. The automated tests never use the real tariff service or real AWS.
 
-\lo{4. Evaluate the limitations of a given testing process, using statistical methods where appropriate, and summarise outcomes}{20}
+\textbf{4.2 Target levels.} The specification sets no coverage, latency or availability figures, so the targets are my own: mutation score at least 70\%, 75\% line and 75\% branch coverage, 95\% of single-item requests under 75\,ms, and no failed health checks. 70\% mutation is a commonly used bar for logic-heavy code, 75\% coverage a modest floor below what the critical logic should reach, and 75\,ms a round figure that a request touching S3 and DynamoDB locally should meet comfortably. The targets were chosen after CW2 was finished.
 
-\subsubsection*{4.1 Identifying gaps and omissions in the testing process}
-Despite high coverage, some areas still have insufficient testing. 
-PIT identified 6 mutations with no coverage and 4 surviving mutations, suggesting that some code paths are not adequately tested or that existing tests do not detect certain behavioural changes. 
-Manifest keys had particularly limited line coverage, while the manifest reader and shipment registration components also had surviving mutations. 
-Furthermore, dedicated stress, performance and availability testing have not been carried out, leaving the corresponding quality requirements insufficiently evaluated.
+\textbf{4.3 Comparison with the targets.} Mutation score (88\% against 70\%), line coverage (98\% against 75\%), branch coverage (95\% against 75\%) and latency meet their targets: GET shipment and GET manifest stayed under 40\,ms in every request and POST had a 95th percentile of 63.1\,ms, against 75\,ms. The carrier list (median 50.7\,ms) is not a single-item request and grows with the shipments per carrier. Availability could not be judged because no health monitoring ran over time, although none of the 25,000 benchmark requests failed. Test strength was 95\% (Wilson interval 87--98\%).
 
-\subsubsection*{4.2 Identifying target coverage/performance levels for the different testing procedures} 
-A mutation score of at least 70\% was established as the target for mutation testing. The project also has a target of 98\% line coverage and 95\% branch coverage. 
-For performance, the requirement is for single-item requests to complete within 75 ms for 95\% of requests, alongside a target of 100\% service uptime. 
-These targets provide measurable criteria for evaluating the effectiveness and reliability of the testing process.
+\textbf{4.4 Reaching the targets.} The fastest fixes are to assert \texttt{parcelNo} for every parcel and review the six uncovered mutants in the PIT report. After that I would test \texttt{ManifestKeys} and \texttt{ManifestReader} directly, add a property-based pricing test against an exact-arithmetic oracle, and add a concurrent registration test with a conditional DynamoDB write to make the duplicate check atomic. Higher-volume stress and soak runs and a health monitor would cover performance and availability.
 
-\subsubsection*{4.3 Discussing how the testing carried out compares with the target levels}
-The mutation score reached 88\%, exceeding the 70\% target by 18 percentage points. 
-The Maven coverage reports also show 98\% line coverage and 95\% branch coverage, meeting the stated coverage targets. 
-However, the performance and uptime targets cannot currently be confirmed because dedicated performance and availability measurements have not been conducted. 
-Therefore, although the functional testing targets have been achieved, there is insufficient evidence to conclude that all quality requirements are satisfied.
+\lo{5. Reviews, inspections and automated testing}{20}
+\textbf{5.1 Code reviews.} I reviewed \texttt{SimulationTariffClient}, \texttt{ShipmentRegistrationService},\\ \texttt{ShipmentQueryService} and \texttt{DynamoShipmentRepository} against four criteria: correctness against the documented contract, robustness of error paths, consistency under concurrency, and maintainability. This found four issues: the duplicate-check race described in 4.1; tariff lookups run one after another per parcel, so with the tariff service down a manifest of $n$ parcels can take up to $n$ times the 2\,s timeout; the carrier list returns every shipment of the carrier, as the specification requires, so its latency grows with their number; and a delete whose S3 clean-up fails leaves an orphaned manifest that is only logged. None were fixed because of time constraints in both courses.
 
-\subsubsection*{4.4 Discussion of what would be necessary to achieve the target level}
-Further testing should focus on the uncovered and surviving mutations identified by PIT, particularly in manifest keys, the manifest reader and shipment registration. 
-Additional boundary-value and error-handling tests could improve confidence in these components. 
-Performance testing under controlled loads would be required to establish whether 95\% of single-item requests complete within 75 ms. Longer-running availability tests would also be needed to assess the uptime requirement. 
-Finally, testingagainst real AWS services or a more production-like environment would help identify issues that mocked dependencies and LocalStack may not expose.
+\textbf{5.2 CI pipeline.} The GitHub Actions workflow runs on every push, pull request and manual dispatch. It starts a LocalStack service container (S3 and DynamoDB), checks that Docker and LocalStack respond, runs \texttt{mvn clean verify} and PIT, and uploads the surefire, failsafe and PIT reports as the report artefact, kept for 14 days.
 
-\lo{5. Conduct reviews, inspections, and design and implement automated testing processes}{20}
-\subsubsection*{5.1 Identify and apply review criteria to selected parts of the code and identify issues in the code}
-\subsubsection*{5.2 Construct an appropriate CI pipeline for the software}
-\subsubsection*{5.3 Automate some aspects of the testing}
-\subsubsection*{5.4 Demonstrate the CI pipeline functions as expected}
+\textbf{5.3 Automated testing.} The workflow runs all 60 JUnit tests, including the 17 LocalStack tests, and PIT on every change. The Python scripts automate the latency measurements and graphs, and the template's \texttt{dry\_run.sh} automates building, loading and running the image against the marker's environment. \texttt{Marker\_Test.md} records my manual run of the 18 marker requests.
+
+\textbf{5.4 Evidence and evaluation of the pipeline.} The passing runs and the report artefact are in the Actions tab of the repository. The pipeline never builds or runs the Docker image, and \texttt{dry\_run.sh}, the marker requests and the performance scripts are not part of it. A green run therefore shows that the code compiles, the 60 tests pass and the mutation analysis runs, but not that the delivered image works or that latency is acceptable.
+
 \end{document}

@@ -15,8 +15,6 @@ jobs:
     name: Build, test and mutation analysis
     runs-on: ubuntu-latest
 
-    # LocalStack provides S3 and DynamoDB for the repository/archive integration tests.
-    # The service container stays up for every step of the job, including PIT.
     services:
       localstack:
         image: localstack/localstack:3
