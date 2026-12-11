@@ -1,4 +1,4 @@
-\documentclass{article}
+\documentclass[11pt]{article}
 
 % Language setting
 % Replace `english' with e.g. `spanish' to change the document language
@@ -6,59 +6,134 @@
 
 % Set page size and margins
 % Replace `letterpaper' with `a4paper' for UK/EU standard size
-\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+\usepackage[a4paper,top=1.5cm,bottom=1.5cm,left=1.5cm,right=1.5cm,marginparwidth=1.75cm]{geometry}
 
 % Useful packages
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
 
-\title{Software Testing 2026/27 Portfolio}
-\author{You}
+\newcommand{\lo}[2]{\subsection*{\texorpdfstring{#1\hfill[Weight: #2\%]}{#1 [Weight: #2\%]}}}
 
+\title{\vspace{-2.0cm}Software Testing 2026/27 Portfolio}
+\date{\vspace{-10ex}}
 \begin{document}
 \maketitle
 
-\section{Outline of the Software Being Tested}
-\textit{In this section provide a brief paragraph describing the software}
+\section*{Outline of the Software Being Tested}
+The ILP CampusShop DataHub-Dispatch-Manifest-Hub is a LocalStack Spring Boot REST service designed for carriers to post manifests. 
+The service validates each manifest, stores the request body byte-for-byte in S3, calculates parcel prices using an external tariff service, and indexes shipments in DynamoDB. 
+Additionally, the service manages errors and offers functionality to display and manipulate shipments and manifests.
+\textbf{Stack:} Java 21, Spring Boot 3.4, Docker, DynamoDB, S3, Maven, JUnit 5, Mockito, PITest\\
+\textbf{Repository:} https://github.com/G-Kieskiewicz/CW2-ilp\\
+\textbf{Testing:} 60 unit and integration tests with 18 pre-made system tests. The Maven tests run with 98\% line coverage and 95\% branch coverage. 
 
-\section{Learning Outcomes}
-\textit{This is the main part of the portfolio where you describe how you have gone about meeting each of the subcriteria.}
-\begin{enumerate}
-\item \textbf{Analyze requirements to determine appropriate testing strategies} \marginpar{[20\%]}
-\begin{enumerate}
-\item \textbf{Range of requirements, functional requirements, measurable quality attributes, qualitative requirements}
-\item \textbf{Level of requirements, system, integration, unit}
-\item \textbf{Identifying test approach for chosen attributes}
-\item \textbf{Assess the appropriateness of your chosen testing approach}
-\end{enumerate}
-\item \textbf{Design and implement comprehensive test plans with instrumented code} \marginpar{[default 20\%]}
-\begin{enumerate}
-\item \textbf{Construction of the test plan}
-\item \textbf{Evaluation of the quality of the test plan}
-\item \textbf{Instrumentation of the code}
-\item \textbf{Evaluation of the instrumentation}
-\end{enumerate}
-\item \textbf{Apply a wide variety of testing techniques and compute test coverage and yield according to a variety of criteria} \marginpar{[default 20\%]}
-\begin{enumerate}
-\item\textbf{Range of techniques}
-\item\textbf{Evaluation criteria for the adequacy of the testing}
-\item \textbf{Results of testing}
-\item \textbf{Evaluation of the results}
-\end{enumerate}
-\item \textbf{Evaluate the limitations of a given testing process, using statistical methods where appropriate, and summarise outcomes} \marginpar{[default 20\%]}
-\begin{enumerate}
-\item \textbf{Identifying gaps and omissions in the testing process}
-\item \textbf{Identifying target coverage/performance levels for the different testing procedures} 
-\item \textbf{Discussing how the testing carried out compares with the target levels}
-\item \textbf{Discussion of what would be necessary to achieve the target level}
-\end{enumerate}
-\item \textbf{Conduct reviews, inspections, and design and implement automated testing processes} \marginpar{[default 20\%]}
-\begin{enumerate}    
-\item \textbf{Identify and apply review criteria to selected parts of the code and identify issues in the code}
-\item \textbf{Construct an appropriate CI pipeline for the software}
-\item\textbf{Automate some aspects of the testing}
-\item \textbf{Demonstrate the CI pipeline functions as expected}
-\end{enumerate}
-\end{enumerate}
+\section*{Learning Outcomes}
+
+\lo{1. Analyse Requirements to Determine Testing Strategies}{20}
+\subsubsection*{1.1 Range of requirements}
+Functional requirements include handling HTTP requests, validating manifests, registering shipments, storing manifest request bodies in S3, indexing shipment information in DynamoDB, and calculating parcel prices through the external tariff service. 
+The service must also support retrieval and manipulation of stored shipments and manifests.
+
+Quality requirements include completing a single-item request in under 75 ms for 95\% of requests and maintaining 100\% service uptime. 
+Robustness requirements include correct handling of invalid or incomplete requests, duplicate manifests, incorrect shipment references, and failures involving external dependencies.
+
+\subsubsection*{1.2 Level of requirements}
+\textbf{System Level:} The complete REST service workflow running in Docker with LocalStack, covering manifest validation, shipment registration, storage, retrieval, and deletion. Tests also verify that the service returns the appropriate HTTP responses.
+\textbf{Integration Level:} Interactions between controllers, services, mappers, and repositories, including communication with the S3 and DynamoDB implementations and the tariff service.
+\textbf{Unit Level:} Individual methods and components, including manifest validation, shipment processing, mapping, and tariff-related logic. These tests isolate components from their dependencies where appropriate.
+
+\subsubsection*{1.3 Test approaches}
+JUnit tests check individual components and application behaviour. 
+Mockito is used to isolate dependencies and verify interactions between components, allowing specific responses and failure conditions to be tested without using external services.
+Integration tests exercise interactions between application components and the configured storage environment. 
+The pre-made system tests provide additional verification of the externally observable REST service behaviour.
+Boundary and invalid-input cases are particularly important for manifest validation and shipment registration.
+
+\subsubsection*{1.4 Appropriateness Assessment}
+The testing approach is appropriate, with 98\% line coverage and 95\% branch coverage, providing strong coverage of the application's services, API and repository layers. 
+Unit and integration tests provide confidence in the correctness of individual components and their interactions. 
+However, optimistic inaccuracy is possible because mocking S3 and DynamoDB may not expose issues that would occur when interacting with the actual services. 
+Furthermore, the approach lacks dedicated stress and performance testing to establish whether the system meets its 75 ms response-time requirement under load.
+
+\lo{2. Test Plans and Instrumentation}{20}
+\subsubsection*{2.1 Construction of the test plan}
+The test plan was developed based on the application's main components and requirements, utilising a combination of unit and integration tests.
+JUnit tests evaluated individual components, while Mockito isolated dependencies and tested interactions. 
+Integration tests were included to verify that the different application layers function together, with 18 pre-made system tests providing additional validation of the REST API.
+
+\subsubsection*{2.2 Evaluation of the quality of the test plan}
+The plan provides good coverage of the application's main functionality, including validation, shipment registration, storage and retrieval. 
+Using different testing levels helps identify both individual component faults and cross-component issues. 
+However, the plan has limited coverage of non-functional requirements, particularly performance and stress testing. 
+Furthermore, reliance on mocked dependencies may leave some integration issues undetected.
+
+\subsubsection*{2.3 Instrumentation of the code}
+JUnit assertions check expected results and ensure the application behaves correctly for valid and invalid inputs.
+Mockito instruments dependency interactions through stubbing and verification. 
+Code coverage measurement also identifies which lines and branches the tests exercise. 
+PIT mutation testing adds instrumentation to evaluate whether tests detect changes to the application's behaviour.
+
+\subsubsection*{2.4 Evaluation of the instrumentation}
+The instrumentation delivers valuable feedback on test execution and effectiveness. 
+Line and branch coverage help identify areas that may be insufficiently tested, while mutation testing provides further evidence of whether the tests detect faults. 
+However, coverage alone does not guarantee correctness, and mutation testing cannot identify every possible fault. 
+Additional performance monitoring and testing against real external services would provide stronger evidence of the system's behaviour in a production-like environment.
+
+\lo{3. Testing techniques and Coverage}{20}
+\subsubsection*{3.1 Range of techniques}
+The project employs JUnit unit and integration tests, with Mockito used to isolate dependencies and verify interactions. 
+Additionally, 18 pre-made system tests validate the REST API and overall service behavior. 
+PIT mutation testing further evaluates the test suite's effectiveness by introducing code changes and checking whether the tests detect them.
+
+\subsubsection*{3.2 Evaluation criteria for the adequacy of the testing}
+Line and branch coverage measure how much of the application code the tests exercise. 
+Mutation score is used as an additional measure of test effectiveness, as it indicates the proportion of generated mutations the test suite detects. 
+A mutation score target of 70\% was established to provide a measurable goal beyond simply achieving high code coverage.
+
+\subsubsection*{3.3 Results of testing}
+The Maven test reports indicate 98\% line coverage and 95\% branch coverage. 
+PIT generated 82 mutations, of which 72 were killed, 4 survived, and 6 had no coverage, resulting in a mutation score of 88\%. 
+PIT also reported a test strength of 95\%. 
+Within the mutated classes, 219 of 244 lines were covered. 
+These results demonstrate that the tests exercise a large proportion of the code and detect most behavioral changes introduced by mutation testing.
+
+\subsubsection*{3.4 Evaluation of the results}
+The mutation score of 88\% exceeds the 70\% target by 18 percentage points, indicating that the test suite effectively detects many faults represented by PIT's mutations. 
+However, 4 surviving mutations and 6 mutations without coverage highlight areas for improvement. 
+Specifically, manifest keys have limited line coverage, and the manifest reader and shipment registration components still have surviving mutations. 
+Overall, combining coverage and mutation testing provides stronger evidence of test adequacy than either metric alone, although neither guarantees that all faults or requirements have been tested.
+
+\lo{4. Evaluate the limitations of a given testing process, using statistical methods where appropriate, and summarise outcomes}{20}
+
+\subsubsection*{4.1 Identifying gaps and omissions in the testing process}
+Despite high coverage, some areas still have insufficient testing. 
+PIT identified 6 mutations with no coverage and 4 surviving mutations, suggesting that some code paths are not adequately tested or that existing tests do not detect certain behavioural changes. 
+Manifest keys had particularly limited line coverage, while the manifest reader and shipment registration components also had surviving mutations. 
+Furthermore, dedicated stress, performance and availability testing have not been carried out, leaving the corresponding quality requirements insufficiently evaluated.
+
+\subsubsection*{4.2 Identifying target coverage/performance levels for the different testing procedures} 
+A mutation score of at least 70\% was established as the target for mutation testing. The project also has a target of 98\% line coverage and 95\% branch coverage. 
+For performance, the requirement is for single-item requests to complete within 75 ms for 95\% of requests, alongside a target of 100\% service uptime. 
+These targets provide measurable criteria for evaluating the effectiveness and reliability of the testing process.
+
+\subsubsection*{4.3 Discussing how the testing carried out compares with the target levels}
+The mutation score reached 88\%, exceeding the 70\% target by 18 percentage points. 
+The Maven coverage reports also show 98\% line coverage and 95\% branch coverage, meeting the stated coverage targets. 
+However, the performance and uptime targets cannot currently be confirmed because dedicated performance and availability measurements have not been conducted. 
+Therefore, although the functional testing targets have been achieved, there is insufficient evidence to conclude that all quality requirements are satisfied.
+
+\subsubsection*{4.4 Discussion of what would be necessary to achieve the target level}
+Further testing should focus on the uncovered and surviving mutations identified by PIT, particularly in manifest keys, the manifest reader and shipment registration. 
+Additional boundary-value and error-handling tests could improve confidence in these components. 
+Performance testing under controlled loads would be required to establish whether 95\% of single-item requests complete within 75 ms. Longer-running availability tests would also be needed to assess the uptime requirement. 
+Finally, testingagainst real AWS services or a more production-like environment would help identify issues that mocked dependencies and LocalStack may not expose.
+
+\lo{5. Conduct reviews, inspections, and design and implement automated testing processes}{20}
+\subsubsection*{5.1 Identify and apply review criteria to selected parts of the code and identify issues in the code}
+\subsubsection*{5.2 Construct an appropriate CI pipeline for the software}
+\subsubsection*{5.3 Automate some aspects of the testing}
+\subsubsection*{5.4 Demonstrate the CI pipeline functions as expected}
 \end{document}
